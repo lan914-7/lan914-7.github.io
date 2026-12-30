@@ -73,6 +73,15 @@ h1{font-size:28px;line-height:1.35;letter-spacing:-.8px;font-weight:700}
 #subtitle span{gap:8px}
 #subtitle span+span{border-left:1px solid var(--line);padding-left:18px}
 #subtitle .icon{color:var(--brand);width:17px}
+#subtitle .range-trigger{font-size:13px;gap:8px;min-height:34px;padding:0 11px;color:var(--brand)}
+#subtitle .range-trigger:hover{background:var(--tint);border-color:var(--accent)}
+#subtitle .range-trigger .icon:last-child{width:14px}
+body:not(.editing) #dateScope:hover{text-decoration:underline}
+.week-tools #compactRange{display:none}
+.compact .week-tools #compactRange{display:inline-flex}
+#rangeIssues{border:1px solid #efd4ae;border-radius:12px;padding:11px 16px;background:#fff8eb;color:#88440b;font-size:13px}
+#rangeIssues button{margin-left:12px;text-decoration:underline;text-underline-offset:3px}
+.date-warning{display:inline-block;border-radius:5px;color:#953d14;background:#ffe4d0;font-size:11px;font-weight:600;padding:1px 6px}
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .schedule{overflow:clip;min-width:0}
 .week-tools{margin-left:auto;display:flex;align-items:center;gap:8px}
@@ -198,6 +207,7 @@ h2>.icon{color:var(--brand);width:20px;height:20px}
 #weekTabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));border-bottom:1px solid var(--line)}
 #weekTabs button{display:grid;gap:5px;padding:12px clamp(8px,1vw,17px) 13px;text-align:left;align-content:start;box-shadow:inset -1px 0 var(--line);position:relative}
 #weekTabs button:last-child{box-shadow:none}
+#weekTabs.long{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(128px,1fr);overflow-x:auto;scrollbar-width:thin}
 #weekTabs button:focus-visible{outline-offset:-3px}
 #weekTabs button:hover{background:var(--soft)}
 #weekTabs button[aria-pressed=true]{background:#fff8ee;color:var(--brand)}
@@ -313,6 +323,26 @@ dialog select{appearance:auto}
 #editDayForm .bottom-actions{position:sticky;bottom:-26px;margin-top:12px;padding:14px 0;background:white;border-top:1px solid var(--line)}
 
 .file-actions{gap:10px}
+#rangeDialog{width:min(550px,94%)}
+#rangeDialog h2{gap:8px}
+#rangeDialog h2 .icon{color:var(--brand);width:22px;height:22px}
+#rangeDialog .muted{font-size:13px;margin:10px 0}
+#rangeDetail{margin:0}
+.range-inputs{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end;margin:9px 0 12px}
+.range-inputs>span{color:var(--muted);padding-bottom:9px}
+.range-inputs input[type=date]{padding:9px 12px;font-size:16px;font-weight:550}
+.range-presets{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.range-presets .btn{min-height:30px;padding:0 11px;font-size:13px;border-radius:8px}
+.range-presets button:last-child{margin-left:auto}
+#rangeSummary{border-radius:10px;background:var(--soft);padding:13px 15px;font-size:13px}
+#rangeSummary strong{display:block;font-size:15px;color:var(--brand);margin-bottom:4px}
+#rangePreview{max-height:160px;overflow:auto;margin-top:9px;border-top:1px solid var(--line)}
+#rangePreview div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:8px 0 0}
+#rangePreview span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rangePreview time:first-of-type{color:var(--muted)}
+#rangeWarning{margin-top:13px;max-height:120px;overflow:auto;font-size:13px;color:#92420b}
+#rangeDialog .range-confirm{display:flex;align-items:center;gap:8px;color:var(--ink);cursor:pointer}
+#rangeError{margin-top:12px}
 [role=alert]{padding:8px 12px;background:var(--tint);border-radius:9px;color:var(--brand);font-size:13px}
 #toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);max-width:90%;width:max-content;box-shadow:0 3px 15px #0001;border-radius:10px;padding:10px 18px;background:var(--ink);color:white;z-index:3}
 /* A note can launch the same document with ?embed=1 or in a frame. */
@@ -453,6 +483,7 @@ dialog select{appearance:auto}
     </div>
   </section>
   <div id="calendarPage" class="layout">
+    <div id="rangeIssues" hidden></div>
     <section class="panel planner" aria-label="每周总览">
       <div id="weekTabs" role="group" aria-label="按周查看发布和编辑计划"></div>
       <div class="plan-body">
@@ -481,6 +512,7 @@ dialog select{appearance:auto}
         <label class="week-select"><select id="weekSelect" aria-label="选择周次"></select><i data-icon="down"></i></label>
         <span id="resultCount" aria-live="polite"></span>
         <div class="week-tools">
+          <button id="compactRange" class="btn" data-range aria-haspopup="dialog"><i data-icon="calendar"></i>调整日期</button>
           <button id="expandNotes" class="btn" aria-pressed="false"><i data-icon="notes"></i><span>展开备注</span></button>
           <button id="jumpWeek" class="btn" title="定位到本周"><i data-icon="locate"></i>本周</button>
         </div>
@@ -500,7 +532,7 @@ dialog select{appearance:auto}
       </div>
       <div id="activeFilters" hidden><span></span><button class="text-btn" id="resetBtn">重置筛选</button></div>
       <div id="weeks" tabindex="-1"></div>
-      <div class="calendar-foot"><span id="dateScope"></span><span><i data-icon="move"></i>拖动未发布的帖子可改期</span></div>
+      <div class="calendar-foot"><button id="dateScope" data-range aria-haspopup="dialog" title="调整排期日期"></button><span><i data-icon="move"></i>拖动未发布的帖子可改期</span></div>
     </section>
     <div class="guide">
       <span>每天最多发 1 帖，同一项目每周最多 1 篇。r/VibeCodeDevs 的 Showcase Sunday 排在周日。</span>
@@ -516,6 +548,38 @@ dialog select{appearance:auto}
   <footer><span id="saved"></span><a href="https://conol.ai/workspace/gsuhm6g4aa08x95q2ynvhna9/note/woroylxdfnqsj3b7yvcyjuio" target="_blank" rel="noopener">Conol · Reddit 发帖市场日历<i data-icon="external"></i></a></footer>
 </main>
 
+<dialog id="rangeDialog" aria-labelledby="rangeTitle">
+  <form id="rangeForm">
+    <div class="dialog-head">
+      <h2 id="rangeTitle"><i data-icon="calendar"></i>调整排期日期</h2>
+      <button type="button" class="icon-btn" data-close aria-label="关闭"><i data-icon="close"></i></button>
+    </div>
+    <p id="rangeCurrent" class="muted"></p>
+    <div class="range-inputs">
+      <label>开始日期<input required id="rangeStart" type="date" min="0001-01-01" max="9999-12-31"></label>
+      <span>至</span>
+      <label>结束日期<input required id="rangeEnd" type="date" min="0001-01-01" max="9999-12-31"></label>
+    </div>
+    <div class="range-presets">
+      <button type="button" class="btn" data-shift="-7">提前一周</button>
+      <button type="button" class="btn" data-shift="7">顺延一周</button>
+      <button type="button" class="btn" data-shift="14">顺延两周</button>
+      <button type="button" class="text-btn" id="rangeReset">还原日期</button>
+    </div>
+    <div id="rangeSummary" aria-live="polite">
+      <strong id="rangeDelta"></strong>
+      <p id="rangeDetail"></p>
+      <div id="rangePreview" hidden></div>
+    </div>
+    <p role="alert" id="rangeError" hidden></p>
+    <div id="rangeWarning" hidden></div>
+    <label class="range-confirm" hidden><input id="moveSent" type="checkbox"><span id="sentCount"></span></label>
+    <div class="bottom-actions">
+      <button type="button" class="btn" data-close>取消</button>
+      <button type="submit" id="applyRange" class="btn primary">应用调整</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="dayDialog" aria-labelledby="dayTitle">
   <div class="dialog-head">
     <span id="dayDate"></span>
@@ -563,6 +627,7 @@ dialog select{appearance:auto}
 <dialog id="dataDialog" aria-labelledby="dataTitle">
   <div class="dialog-head"><h2 id="dataTitle">数据管理</h2><button class="icon-btn" data-close aria-label="关闭"><i data-icon="close"></i></button></div>
   <p id="dataState"></p>
+  <button class="text-btn" id="manageRange" type="button" data-range aria-haspopup="dialog"><i data-icon="calendar"></i>调整排期日期</button>
   <label class="compact-option"><input type="checkbox" id="compactMode"> 紧凑视图</label>
   <label>编辑者<input id="editorName" maxlength="20" placeholder="你的名字"></label>
   <p class="muted">修改只保存在当前浏览器。导入会替换本机排期和待办，请先导出备份。已发布和整周划掉的标记仅在本机显示。</p>
@@ -663,6 +728,116 @@ function oldTemplate(text, length, fingerprint) {
   for (const c of text) value = Math.imul(value ^ c.codePointAt(0), 16777619);
   return (value >>> 0) === fingerprint;
 }
+// Calendar arithmetic is in whole UTC dates so local time and DST never change the offset.
+const DAY_MS = 86400000;
+function dateNumber(iso) {
+  const time = Date.parse(iso + "T00:00:00Z");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || !Number.isFinite(time) ||
+      new Date(time).toISOString().slice(0,10) !== iso || iso.startsWith("0000"))
+    throw new Error("请选择有效的开始和结束日期。");
+  return time / DAY_MS;
+}
+function isoDay(n) {
+  const iso = new Date(n * DAY_MS).toISOString();
+  if (!/^\d{4}-/.test(iso) || iso.startsWith("0000")) throw new Error("日期超出支持的范围。");
+  return iso.slice(0,10);
+}
+function dateIssues(days) {
+  const issues = [], seen = new Map();
+  for (const d of days) {
+    if (d.status === "留白") continue;
+    const messages = [];
+    if ((d.showcase || d.flair?.toLowerCase() === "showcase sunday") && d.dow !== "周日")
+      messages.push("Showcase Sunday 仅限周日");
+    const key = d.week + "/" + d.product;
+    if (d.product && seen.has(key)) messages.push(d.product + " 同周已排在 " + seen.get(key));
+    else seen.set(key, d.date);
+    if (messages.length) issues.push({date:d.date, message:messages.join("，")});
+  }
+  return issues;
+}
+
+// Change only the structured board/date tokens used by the planner, never dates in free-form copy.
+function shiftTaskText(text, dates) {
+  return text.replace(/(r\/[a-z0-9_]+（)(\d{2})([.-])(\d{2})(?= (?:发|Showcase)）)/gi,
+    (match, prefix, m, sep, d) => {
+      const md = dates.get(m + "-" + d);
+      return md ? prefix + md.replace("-",sep) : match;
+    });
+}
+function shiftCalendar(source, startISO, endISO, done = {}, finished = {}) {
+  const start = dateNumber(startISO), end = dateNumber(endISO);
+  const first = dateNumber(source.days[0].date), offset = start - first;
+  if (end < start) throw new Error("结束日期不能早于开始日期。");
+  if (end - start > 3660) throw new Error("单份日历最多支持 10 年，请缩短日期范围。");
+  const calendar = cloneData(source);
+  const slots = new Map(), weekMap = new Map(), dates = new Map();
+  // Remove the old keys before assigning new ones so overlapping ranges cannot erase marks.
+  const nextDone = {...done}, nextFinished = {...finished};
+  const anchors = new Map(source.weeks.map(w => [w.n,w.anchor]));
+  for (const w of source.weeks) delete nextFinished[w.n];
+  for (const d of calendar.days) {
+    delete nextDone[d.date];
+    const target = dateNumber(d.date) + offset;
+    if (target > end && (d.status !== "留白" || d.notes.length || done[d.date] || d.sub || d.url ||
+        d.product || d.short || d.showcase || d.flair || d.labels?.length || (d.title && d.title !== "留白"))) {
+      throw new Error("结束日期过早，会移除 " + (d.sub || "已有备注或标记") + "。请延长日期范围，原排期未改动。");
+    }
+    slots.set(target,d);
+  }
+  calendar.days = [];
+  calendar.weeks = [];
+  for (let n = start; n <= end; n++) {
+    const date = isoDay(n), md = date.slice(5), weekday = new Date(n * DAY_MS).getUTCDay();
+    if (n === start || weekday === 1) calendar.weeks.push({n:calendar.weeks.length + 1, range:"", summary:""});
+    const week = calendar.weeks.length;
+    const old = slots.get(n);
+    if (old) {
+      if (!anchors.get(old.week)) anchors.set(old.week,old.date);
+      if (old.date === anchors.get(old.week)) weekMap.set(old.week,week);
+      if (done[old.date]) nextDone[date] = done[old.date];
+      // A month/day repeated across multiple years is ambiguous in an unqualified task.
+      dates.set(old.md, dates.has(old.md) && dates.get(old.md) !== md ? null : md);
+    }
+    const fields = old || {status:"留白", sub:"", product:"", short:"", title:"留白",
+      url:"", notes:[], labels:[], flair:"", showcase:false};
+    calendar.days.push({...fields, date, md, dow:"周" + "日一二三四五六"[weekday], week});
+  }
+  const groups = calendar.weeks.map(() => []);
+  for (const d of calendar.days) groups[d.week-1].push(d);
+  for (const w of calendar.weeks) {
+    const days = groups[w.n-1];
+    w.range = days[0].md + " – " + days.at(-1).md;
+    const names = days.map(d => d.status === "留白" ? "留白" : d.product);
+    w.summary = [...PRODUCTS,"留白"].filter(p => names.includes(p))
+      .map(p => p + " " + names.filter(x => x === p).length).join(" · ");
+  }
+  calendar.weeklyEdit = {};
+  for (const w of source.weeks) {
+    const to = weekMap.get(w.n), items = source.weeklyEdit[w.n] || [];
+    if (!to && (items.length || finished[w.n]))
+      throw new Error("第 " + w.n + " 周仍有待办或整周标记，无法移除该周。请延长结束日期。");
+    // Keep the original checklist day through successive non-Monday shifts and reloads.
+    if (to && (items.length || finished[w.n])) {
+      const target = isoDay(dateNumber(anchors.get(w.n)) + offset);
+      if (target !== groups[to-1][0].date) calendar.weeks[to-1].anchor ??= target;
+    }
+    if (items.length) (calendar.weeklyEdit[to] ??= []).push(...items.map(item =>
+      ({...item,t:shiftTaskText(item.t,dates)})));
+    if (to && finished[w.n]) nextFinished[to] = finished[w.n];
+  }
+  // The built-in parked draft references a specific replacement post.
+  const replacement = source.days.find(d => d.sub === "r/AI_Developers" && d.product === "Conol");
+  if (replacement && dates.get(replacement.md)) {
+    for (const item of calendar.parked) {
+      if (item.name === "旧笔记 · r/AI_Developers（暂缓）")
+        item.why = item.why.replace("《Conol 开发手记》（" + replacement.md + "）",
+          "《Conol 开发手记》（" + dates.get(replacement.md) + "）");
+    }
+  }
+  return {calendar, done:nextDone, finished:nextFinished, offset, weekMap, dates, issues:dateIssues(calendar.days)};
+}
+
 function normalizeCalendar(input) {
   const check = (ok, message) => { if (!ok) throw new Error(message); };
   const record = v => v && typeof v === "object" && !Array.isArray(v);
@@ -690,6 +865,7 @@ function normalizeCalendar(input) {
   const weekIds = new Set();
   data.weeks = list(input.weeks === undefined ? data.weeks : input.weeks, "周次").map(w => {
     const week = fields(w, "range summary", "周次");
+    if (w.anchor !== undefined) week.anchor = w.anchor;
     check(Number.isSafeInteger(w.n) && w.n > 0 && !weekIds.has(w.n), "周次必须是未重复的正整数");
     weekIds.add(w.n);
     return { ...week, n: w.n };
@@ -732,6 +908,8 @@ function normalizeCalendar(input) {
   }).sort((a, b) => a.date.localeCompare(b.date));
   let previous = -Infinity;
   for (const w of data.weeks) {
+    if (w.anchor !== undefined)
+      check(data.days.some(d => d.week === w.n && d.date === w.anchor), "编辑清单的基准日期必须在对应周内");
     if (!mondays.has(w.n)) continue;
     check(mondays.get(w.n) > previous, "周次与日期顺序不一致");
     previous = mondays.get(w.n);
@@ -958,7 +1136,8 @@ function productBadge(p) {
   return `<span class="project-chip" data-project="${esc(p)}">${esc(p)}</span>`;
 }
 function postTags(d) {
-  return `<span class="tag-group">${productBadge(d.product)}${postLabels(d).map(chip).join("")}${done[d.date] ? chip("已发布") : ""}</span>`;
+  const warning = reviewDates.has(d.date) ? '<span class="date-warning">日期待核对</span>' : "";
+  return `<span class="tag-group">${productBadge(d.product)}${postLabels(d).map(chip).join("")}${warning}${done[d.date] ? chip("已发布") : ""}</span>`;
 }
 function flairHTML(d) {
   const value = flairFor(d, data.rules);
@@ -992,12 +1171,175 @@ function matches(d) {
   return !query || [d.title, d.short, d.sub, d.product, d.status, d.dow, d.date, ...d.notes,
     ...postLabels(d).map(labelText), isPost(d) ? flairFor(d,data.rules) : ""].join(" ").toLowerCase().includes(query);
 }
+let rangeSpan, sentSnapshot, weekSnapshot;
+let reviewDates = new Map();
+
+function renderDateIssues() {
+  const issues = dateIssues(data.days);
+  reviewDates = new Map(issues.map(i => [i.date,i.message]));
+  $("rangeIssues").hidden = !issues.length;
+  $("rangeIssues").innerHTML = issues.length ? "<b>" + issues.length + " 篇日期待核对</b>" +
+    issues.map(i => {
+      const d = findDay(i.date);
+      return '<button data-date="' + i.date + '" title="' + esc(i.message) + '">' +
+        md(d) + " " + esc(d.sub) + " · " + esc(i.message) + "</button>";
+    }).join("") : "";
+}
+function resetRange() {
+  const first = data.days[0].date, last = data.days.at(-1).date;
+  rangeSpan = dateNumber(last) - dateNumber(first);
+  $("rangeCurrent").textContent = "当前排期　" + dateText(first) + " – " + dateText(last);
+  $("rangeStart").value = first;
+  $("rangeEnd").value = last;
+  $("moveSent").checked = false;
+  previewRange();
+}
+function openRange() {
+  if ($("dataDialog").open) $("dataDialog").close();
+  sentSnapshot = read(DONE_KEY);
+  weekSnapshot = read(WEEKDONE_KEY);
+  resetRange();
+  $("rangeDialog").showModal();
+  $("rangeDialog").scrollTop = 0;
+}
+function rangeError(message) {
+  $("applyRange").disabled = true;
+  $("rangeSummary").hidden = $("rangeWarning").hidden = $("moveSent").parentElement.hidden = true;
+  showMessage($("rangeError"), message);
+}
+function rangeDrafts(result) {
+  const drafts = new Map();
+  for (const [w,text] of taskDrafts) {
+    if (!text.trim()) continue;
+    const to = result.weekMap.get(w);
+    if (!to || drafts.has(to)) throw new Error("第 " + w + " 周有未保存的待办，请先按 Enter 保存。");
+    drafts.set(to,shiftTaskText(text,result.dates));
+  }
+  return drafts;
+}
+function offsetText(offset) {
+  if (offset === 0) return "开始日期不变";
+  return (offset > 0 ? "整体顺延 " : "整体提前 ") + Math.abs(offset) + " 天";
+}
+function previewRange() {
+  const start = $("rangeStart").value, end = $("rangeEnd").value;
+  try {
+    const result = shiftCalendar(data,start,end,done,finished);
+    const {calendar,offset,issues} = result;
+    const drafts = rangeDrafts(result);
+    const count = calendar.days.length;
+    const current = posts();
+    const sent = current.filter(d => done[d.date]).length;
+    const needsConsent = !!(sent && offset);
+    const same = !offset && end === data.days.at(-1).date;
+    showMessage($("rangeError"),"");
+    $("rangeSummary").hidden = false;
+    $("rangeDelta").textContent = (same ? "共 " : offsetText(offset) + "　·　") +
+      count + " 天，" + current.length + " 篇帖子";
+    $("rangeDetail").textContent = same
+      ? "改开始日期，整份排期一起移动。只改结束日期，可增减末尾留白。"
+      : (offset ? "发帖间隔不变，编辑待办跟随原周的首日移动。" : "保留原有发布日期，只调整末尾留白。");
+    $("rangePreview").hidden = !offset || !current.length;
+    $("rangePreview").innerHTML = !offset ? "" : current.map(d => {
+      const next = calendar.days[dateNumber(d.date) - dateNumber(data.days[0].date)];
+      return '<div><span>' + esc(d.sub) + '</span><time>' + md(d) + " " + d.dow +
+        '</time><time>→　' + md(next) + " " + next.dow + "</time></div>";
+    }).join("");
+    $("rangeWarning").hidden = !issues.length;
+    $("rangeWarning").innerHTML = issues.length ? "<b>有 " + issues.length +
+      " 篇需核对日期，应用后会标出</b>" + issues.map(i =>
+        "<div>" + dateText(i.date) + "　" + esc(i.message) + "</div>").join("") : "";
+    $("moveSent").parentElement.hidden = !needsConsent;
+    $("sentCount").textContent = "确认同时移动 " + sent + " 篇已发布帖子及其标记";
+    $("applyRange").disabled = same || (needsConsent && !$("moveSent").checked);
+    return {...result,drafts};
+  } catch (error) { rangeError(error.message); }
+}
+function moveRangeStart() {
+  $("moveSent").checked = false;
+  try { $("rangeEnd").value = isoDay(dateNumber($("rangeStart").value) + rangeSpan); }
+  catch (error) { return rangeError(error.message); }
+  previewRange();
+}
+$("rangeStart").oninput = moveRangeStart;
+$("rangeEnd").oninput = () => {
+  const start = $("rangeStart").valueAsNumber, end = $("rangeEnd").valueAsNumber;
+  if (end >= start) rangeSpan = (end - start) / DAY_MS;
+  previewRange();
+};
+$("moveSent").onchange = previewRange;
+$("rangeReset").onclick = resetRange;
+for (const button of all("[data-shift]")) button.onclick = () => {
+  try {
+    const start = dateNumber($("rangeStart").value || data.days[0].date);
+    $("rangeStart").value = isoDay(start + Number(button.dataset.shift));
+    moveRangeStart();
+  } catch (error) { rangeError(error.message); }
+};
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-range]")) openRange();
+});
+
+// Commit the marks and the plan together. Restore previous values on a failed write.
+function commitRange(next,expectedSent,expectedWeeks) {
+  if (staleData() || read(DONE_KEY) !== expectedSent || read(WEEKDONE_KEY) !== expectedWeeks)
+    throw new Error(changedElsewhere);
+  const previous = data, wasUnsaved = unsaved;
+  const written = [];
+  try {
+    for (const [key,map,prior] of [[DONE_KEY,next.done,expectedSent],[WEEKDONE_KEY,next.finished,expectedWeeks]]) {
+      const raw = JSON.stringify(map);
+      if (raw === prior || (prior === null && raw === "{}")) continue;
+      localStorage.setItem(key,raw);
+      written.push([key,prior]);
+    }
+    data = next.calendar;
+    if (!saveData()) throw new Error("保存失败");
+  } catch {
+    data = previous;
+    unsaved = wasUnsaved;
+    updateSaved();
+    for (const [key,value] of written.reverse()) {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key,value);
+    }
+    throw new Error("本机存储不可用，未调整排期。请检查存储空间或导出备份。");
+  }
+  replaceMarks(done,next.done);
+  replaceMarks(finished,next.finished);
+  taskDrafts.clear();
+  for (const [w,t] of next.drafts) taskDrafts.set(w,t);
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  resetFilters();
+  if (page !== "calendar") changePage("calendar");
+}
+$("rangeForm").onsubmit = e => {
+  e.preventDefault();
+  const result = previewRange();
+  if (!result || $("applyRange").disabled) return;
+  const previous = {calendar:data,done:{...done},finished:{...finished},drafts:new Map(taskDrafts)};
+  try { commitRange(result,sentSnapshot,weekSnapshot); }
+  catch (error) { return rangeError(error.message); }
+  $("rangeDialog").close();
+  const applied = lastSnapshot, sent = read(DONE_KEY), weeks = read(WEEKDONE_KEY);
+  const draftState = JSON.stringify([...taskDrafts]);
+  toast(result.offset ? offsetText(result.offset) : "已更新日期范围", () => {
+    if (applied !== lastSnapshot || draftState !== JSON.stringify([...taskDrafts]) || document.querySelector("dialog[open]"))
+      return toast("排期已变化，无法撤销。");
+    try {
+      commitRange(previous,sent,weeks);
+      toast("已撤销日期调整");
+    } catch (error) { toast(error.message); }
+  }, "撤销调整");
+};
+
 function renderHeading() {
   const first = data.days[0].date, last = data.days.at(-1).date;
   const inPeriod = currentPeriod();
   const badge = today < first ? "未开始" : "已结束";
   const headings = {
-    calendar:["发帖日历", `${data.weeks.length} 周 · ${posts().length} 篇` + (inPeriod ? "" : " · " + badge), `<span>${icon("calendar")}${dateText(first)} – ${dateText(last)}</span><span>${icon("clock")}北京时间 21:00 – 23:00</span>`],
+    calendar:["发帖日历", `${data.weeks.length} 周 · ${posts().length} 篇` + (inPeriod ? "" : " · " + badge),
+      `<button class="btn range-trigger" data-range aria-haspopup="dialog" title="调整排期日期">${icon("calendar")}${dateText(first)} – ${dateText(last)}　调整日期 ${icon("edit")}</button><span>${icon("clock")}北京时间 21:00 – 23:00</span>`],
     rules:["版规速查", data.rules.length + " 个板块", "版规记录于 2026.12.25，12.30 补查了 12 个板块的 Flair。"],
     parked:["暂缓发布", data.parked.length + " 篇", "这些帖子暂未排入日历。"]
   };
@@ -1109,6 +1451,7 @@ function currentPeriod() {
 }
 function renderWeeklyPosts() {
   const n = planWeek, current = currentPeriod() ? activeWeek() : null;
+  $("weekTabs").classList.toggle("long",data.weeks.length > 8);
   $("weekTabs").innerHTML = data.weeks.map(w => {
     const items = weekDays(w.n).filter(isPost);
     const summary = items.map(d => `${d.dow} ${d.product} · ${d.short || d.title}`).join("\n");
@@ -1118,6 +1461,12 @@ function renderWeeklyPosts() {
       <span class="week-products">${items.map(d => productBadge(d.product)).join("") || "暂无排期"}</span>
     </button>`;
   }).join("");
+  const tabs = $("weekTabs"), active = tabs.querySelector('[aria-pressed="true"]');
+  if (active && tabs.scrollWidth > tabs.clientWidth) {
+    const bounds = tabs.getBoundingClientRect(), tab = active.getBoundingClientRect();
+    if (tab.left < bounds.left) tabs.scrollLeft += tab.left - bounds.left;
+    else if (tab.right > bounds.right) tabs.scrollLeft += tab.right - bounds.right;
+  }
   const scheduled = weekDays(n).filter(isPost);
   const sent = scheduled.filter(d => done[d.date]).length;
   $("weekHeading").innerHTML = icon("plan") + (n === current ? "本周发布" : `第 ${n} 周发布`);
@@ -1169,6 +1518,7 @@ function renderTasks() {
       <button class="icon-btn" aria-label="删除待办 ${i+1}">${icon("close")}</button></li>`).join("") || '<li class="muted">这周还没有编辑待办。</li>';
 }
 function render() {
+  renderDateIssues();
   renderHeading();
   renderControls();
   renderCalendar();
@@ -1410,7 +1760,7 @@ function openDay(date, edit = editing) {
     $("dayFlair").innerHTML = isPost(d) ? flairHTML(d) : "";
     $("notesCaption").hidden = !d.notes.length;
     $("notes").innerHTML = d.notes.map(s => `<li>${esc(s)}</li>`).join("");
-    $("statusHelp").textContent = STATUS_DEF[d.status];
+    $("statusHelp").textContent = [reviewDates.get(d.date),STATUS_DEF[d.status]].filter(Boolean).join("。");
     const rule = ruleFor(d.sub,data.rules);
     $("dayRule").innerHTML = rule ? ruleHTML(rule) : "";
     $("draftLink").hidden = !d.url;
@@ -1446,7 +1796,8 @@ function fillForm(d) {
   editingBoard = boardName();
   $("eFlair").value = d.flair || "";
   updateFlairHint();
-  $("restoreDay").hidden = !DEFAULT_DATA.days.some(x => x.date === d.date);
+  $("restoreDay").hidden = data.days[0].date !== DEFAULT_DATA.days[0].date ||
+    !DEFAULT_DATA.days.some(x => x.date === d.date);
   showMessage($("formError"), "");
 }
 $("calendarPage").addEventListener("click", e => {
